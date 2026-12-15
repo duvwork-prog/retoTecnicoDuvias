@@ -1,0 +1,51 @@
+plugins {
+    id 'java'
+}
+
+group = 'co.altamira.qa'
+version = '1.0.0'
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    testImplementation 'com.intuit.karate:karate-junit5:1.4.1'
+    testImplementation 'io.gatling:gatling-core-java:3.13.5'
+    testImplementation 'io.gatling:gatling-http-java:3.13.5'
+    testImplementation 'io.gatling:gatling-app:3.13.5'
+    testImplementation 'io.gatling.highcharts:gatling-charts-highcharts:3.13.5'
+    testImplementation 'com.fasterxml.jackson.core:jackson-databind:2.17.2'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_11
+    targetCompatibility = JavaVersion.VERSION_11
+}
+
+tasks.withType(Test).configureEach {
+    useJUnitPlatform()
+    testLogging {
+        events 'passed', 'skipped', 'failed'
+        showStandardStreams = true
+    }
+}
+
+tasks.register('gatlingHistory', JavaExec) {
+    group = 'verification'
+    description = 'Runs the 20-user, 60-second history API performance test.'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'io.gatling.app.Gatling'
+    args '-s', 'co.altamira.qa.HistorySimulation',
+            '-rf', layout.buildDirectory.dir('reports/gatling').get().asFile.absolutePath
+}
+
+tasks.named('gatlingHistory') {
+    mustRunAfter tasks.named('test')
+}
+
+tasks.named('check') {
+    dependsOn tasks.named('gatlingHistory')
+}
